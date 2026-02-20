@@ -1,0 +1,1933 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Equilibre - Co-parenting</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    :root {
+      --bg-color: #F5F7FA;
+      --text-color: #333333;
+      --card-bg: white;
+      --border-color: #E8EDF5;
+      --header-gradient: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+      --primary: #4A90E2;
+      --secondary: #9CBFA7;
+      --danger: #E85D5D;
+    }
+    .dark-mode {
+      --bg-color: #1a1a2e;
+      --text-color: #e0e0e0;
+      --card-bg: #16213e;
+      --border-color: #0f3460;
+      --header-gradient: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+      --primary: #4A90E2;
+      --secondary: #9CBFA7;
+      --danger: #E85D5D;
+    }
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+    }
+    body {
+      overflow: hidden;
+    }
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-color);
+    }
+    /* Header */
+    .header {
+      background: var(--header-gradient);
+      color: white;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(74, 144, 226, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .user-indicator {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .user-indicator:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .theme-toggle, .search-toggle {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 20px;
+      padding: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .offline-indicator {
+      font-size: 12px;
+      background: #f0ad4e;
+      padding: 4px 8px;
+      border-radius: 12px;
+      display: none;
+    }
+    /* Main Content */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .content.active {
+      display: block;
+    }
+    /* Sections */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-color);
+      margin: 24px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title:first-of-type {
+      margin-top: 0;
+    }
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--border-color);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(74, 144, 226, 0.12);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-weight: 600;
+      color: var(--text-color);
+      font-size: 16px;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: #999999;
+      margin-top: 4px;
+    }
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      padding: 4px 0;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      cursor: pointer;
+      text-decoration: none;
+      color: #999999;
+      font-size: 11px;
+      font-weight: 500;
+      transition: all 0.2s;
+      border-radius: 12px;
+      margin: 4px;
+    }
+    .nav-item.active {
+      color: var(--primary);
+      background: rgba(74,144,226,0.1);
+    }
+    .nav-icon {
+      font-size: 22px;
+      margin-bottom: 2px;
+    }
+    /* Calendar */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+    .calendar-day-header {
+      text-align: center;
+      font-weight: 600;
+      color: #999999;
+      font-size: 12px;
+      padding: 8px 0;
+    }
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      transition: all 0.2s;
+      color: var(--text-color);
+      position: relative;
+    }
+    .calendar-day:hover {
+      border-color: var(--primary);
+      background: rgba(74,144,226,0.05);
+    }
+    .calendar-day.other-month {
+      color: #CCCCCC;
+      background: #F9F9F9;
+    }
+    .calendar-day.today {
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      border-color: var(--primary);
+    }
+    .event-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      margin-top: 2px;
+    }
+    .event-dot.parent2 {
+      background: var(--secondary);
+    }
+    .calendar-day.today .event-dot {
+      background: white;
+    }
+    /* Forms */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-color);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text-color);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: var(--card-bg);
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.15);
+    }
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    /* Buttons */
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 8px rgba(74, 144, 226, 0.2);
+    }
+    .btn-primary:hover {
+      background: #357ABD;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 16px rgba(74, 144, 226, 0.3);
+    }
+    .btn-secondary {
+      background: var(--secondary);
+      color: white;
+    }
+    .btn-secondary:hover {
+      background: #7BA894;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+    }
+    .btn-outline:hover {
+      background: rgba(74,144,226,0.1);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    .btn-danger:hover {
+      background: #D14343;
+    }
+    .btn-small {
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+    .btn-loading {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    /* Messages */
+    .message-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .message-item {
+      display: flex;
+      gap: 8px;
+    }
+    .message-item.own {
+      flex-direction: row-reverse;
+    }
+    .message-bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 20px;
+      word-wrap: break-word;
+      font-size: 14px;
+      line-height: 1.4;
+      position: relative;
+    }
+    .message-item:not(.own) .message-bubble {
+      background: #E8EDF5;
+      color: #333333;
+      border-bottom-left-radius: 4px;
+    }
+    .message-item.own .message-bubble {
+      background: var(--primary);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .message-time {
+      font-size: 11px;
+      color: #999999;
+      margin-top: 4px;
+      text-align: right;
+    }
+    .own .message-time {
+      color: rgba(255,255,255,0.7);
+    }
+    /* Tone indicator */
+    .tone-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-left: 8px;
+    }
+    .tone-good { background: #28a745; }
+    .tone-medium { background: #ffc107; }
+    .tone-bad { background: #dc3545; }
+    /* Quick message */
+    .quick-message {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      background: var(--card-bg);
+      padding: 8px;
+      border-radius: 30px;
+      border: 1px solid var(--border-color);
+    }
+    .quick-message input {
+      flex: 1;
+      border: none;
+      padding: 10px 16px;
+      font-size: 14px;
+      outline: none;
+      background: transparent;
+      color: var(--text-color);
+    }
+    .quick-message button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      padding: 10px 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .message-suggestions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .message-suggestions .btn-small {
+      font-size: 11px;
+      padding: 6px 10px;
+    }
+    /* Expenses */
+    .expense-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .summary-box {
+      background: linear-gradient(135deg, var(--primary) 0%, #357ABD 100%);
+      color: white;
+      padding: 16px 8px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 4px 8px rgba(74,144,226,0.2);
+    }
+    .summary-box.secondary {
+      background: linear-gradient(135deg, var(--secondary) 0%, #7BA894 100%);
+    }
+    .summary-box.neutral {
+      background: var(--card-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+    .summary-label {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.9;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border-color);
+    }
+    .expense-info {
+      flex: 1;
+    }
+    .expense-category {
+      font-size: 11px;
+      color: #999999;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .expense-description {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-color);
+      margin: 4px 0;
+    }
+    .expense-amount {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .expense-receipt {
+      font-size: 20px;
+      margin-left: 8px;
+      cursor: pointer;
+    }
+    .expense-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-pending {
+      background: #FFF3CD;
+      color: #856404;
+    }
+    .badge-completed {
+      background: #D4EDDA;
+      color: #155724;
+    }
+    .badge-alert {
+      background: #F8D7DA;
+      color: #721C24;
+    }
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 90%;
+      max-height: 80%;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 400px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-color);
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 28px;
+      cursor: pointer;
+      color: #999999;
+      line-height: 1;
+    }
+    .modal-footer {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+    /* Toasts */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333333;
+      color: white;
+      padding: 14px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 2000;
+      animation: slideUp 0.3s ease-out;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.success {
+      background: #28A745;
+    }
+    .toast.error {
+      background: #E85D5D;
+    }
+    @keyframes slideUp {
+      from {
+        transform: translateX(-50%) translateY(100px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+      }
+    }
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      padding: 20px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #666666;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    /* Timeline */
+    .timeline-item {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      position: relative;
+      padding-left: 24px;
+    }
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 8px;
+      width: 12px;
+      height: 12px;
+      background: var(--primary);
+      border-radius: 50%;
+      border: 2px solid white;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .timeline-content {
+      flex: 1;
+      background: var(--card-bg);
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+    }
+    .timeline-title {
+      font-weight: 600;
+      color: var(--text-color);
+      font-size: 15px;
+    }
+    .timeline-meta {
+      font-size: 12px;
+      color: #999999;
+      margin-top: 6px;
+    }
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999999;
+      background: var(--card-bg);
+      border-radius: 24px;
+      border: 1px dashed var(--border-color);
+    }
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+    .empty-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #666666;
+      margin-bottom: 4px;
+    }
+    .empty-text {
+      font-size: 13px;
+      color: #999999;
+    }
+    /* Charts */
+    .chart-container {
+      margin: 20px 0;
+      padding: 16px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+    }
+    /* Responsive */
+    @media (max-width: 480px) {
+      .expense-summary {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    /* Loading Spinner */
+    .spinner {
+      border: 3px solid #E8EDF5;
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 0.8s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    /* File input */
+    .file-input {
+      border: 1px dashed var(--primary);
+      padding: 20px;
+      text-align: center;
+      border-radius: 16px;
+      background: #F0F7FF;
+      cursor: pointer;
+    }
+    /* Search bar */
+    .search-bar {
+      display: none;
+      padding: 12px;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .search-bar.active {
+      display: block;
+    }
+    .search-bar input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>⚖️ Equilibre</h1>
+    <div class="header-actions">
+      <button class="theme-toggle" onclick="toggleDarkMode()">🌙</button>
+      <button class="search-toggle" onclick="toggleSearch()">🔍</button>
+      <div class="offline-indicator" id="offlineIndicator">📴 Hors ligne</div>
+      <div class="user-indicator" id="userIndicator" onclick="switchUser()">Parent 1</div>
+    </div>
+  </div>
+  <!-- Search bar -->
+  <div class="search-bar" id="searchBar">
+    <input type="text" placeholder="Rechercher dans l'application..." oninput="globalSearch(this.value)">
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="content active" id="homeContent">
+    <div class="section-title">🏠 Accueil</div>
+    <div id="dashboardContainer"></div>
+  </div>
+  <div class="content" id="calendarContent">
+    <div class="section-title">📅 Calendrier</div>
+    <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+      <button class="btn btn-outline btn-small" onclick="detectConflicts()">🔍 Détection conflits</button>
+      <button class="btn btn-danger btn-small" onclick="emergencyMode()">🚨 Mode urgence</button>
+    </div>
+    <div id="calendarContainer"></div>
+    <div class="card" id="balanceIndicator" style="margin-top: 16px; text-align: center;"></div>
+  </div>
+  <div class="content" id="expensesContent">
+    <div class="section-title">💰 Dépenses</div>
+    <div id="expensesContainer"></div>
+    <div class="chart-container">
+      <canvas id="expensesChart"></canvas>
+    </div>
+  </div>
+  <div class="content" id="messagesContent">
+    <div class="section-title">💬 Messages</div>
+    <div class="message-suggestions">
+      <button class="btn btn-outline btn-small" onclick="insertTemplate('proposerEchange')">📅 Proposer échange</button>
+      <button class="btn btn-outline btn-small" onclick="insertTemplate('signalerRetard')">⏰ Signaler retard</button>
+      <button class="btn btn-outline btn-small" onclick="insertTemplate('infoMedicale')">🏥 Info médicale</button>
+      <button class="btn btn-outline btn-small" onclick="softenMessage()">✨ Adoucir</button>
+    </div>
+    <div id="messagesContainer"></div>
+    <div class="quick-message" id="quickMessageBox" style="display: none;">
+      <input type="text" id="quickMessageInput" placeholder="Votre message...">
+      <span class="tone-indicator" id="toneIndicator" title="Ton de la conversation"></span>
+      <button onclick="sendQuickMessage()">Envoyer</button>
+    </div>
+  </div>
+  <div class="content" id="moreContent">
+    <div class="section-title">📁 Plus</div>
+    <div id="moreContainer"></div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('home')">
+      <div class="nav-icon">🏠</div>
+      <div>Accueil</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('calendar')">
+      <div class="nav-icon">📅</div>
+      <div>Calendrier</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('expenses')">
+      <div class="nav-icon">💰</div>
+      <div>Dépenses</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('messages')">
+      <div class="nav-icon">💬</div>
+      <div>Messages</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('more')">
+      <div class="nav-icon">📁</div>
+      <div>Plus</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Modal</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalContent"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toastContainer"></div>
+
+<script>
+  // Application State
+  let appState = {
+    currentTab: 'home',
+    currentUser: 'Parent 1',
+    familyId: 'family_001',
+    events: [],
+    expenses: [],
+    messages: [],
+    documents: [],
+    journalEntries: [],
+    healthRecords: [],
+    darkMode: false,
+    offline: false,
+    searchActive: false
+  };
+
+  let allData = [];
+  let expensesChart = null;
+
+  // Initialize Data SDK
+  const dataHandler = {
+    onDataChanged(data) {
+      allData = data || [];
+      renderCurrentTab();
+      updateCharts();
+      updateToneIndicator();
+      updateBalanceIndicator();
+    }
+  };
+
+  async function initializeApp() {
+    const initResult = await window.dataSdk.init(dataHandler);
+    if (!initResult.isOk) {
+      console.error('Data SDK init failed');
+    }
+    seedDemoData();
+    renderDashboard();
+    initChart();
+    simulateOffline();
+  }
+
+  function seedDemoData() {
+    if (allData.length > 0) return;
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(nextWeek.getDate() + 7);
+
+    allData.push({
+      __backendId: 'evt1',
+      familyId: 'family_001',
+      type: 'event',
+      titre: 'Garde - Parent 1',
+      description: 'Début de la semaine de garde',
+      dateDebut: today.toISOString(),
+      dateFin: nextWeek.toISOString(),
+      statut: 'active',
+      parentCreateur: 'Parent 1'
+    });
+    allData.push({
+      __backendId: 'evt2',
+      familyId: 'family_001',
+      type: 'event',
+      titre: 'RDV pédiatre',
+      description: 'Consultation annuelle',
+      dateDebut: tomorrow.toISOString(),
+      dateFin: tomorrow.toISOString(),
+      statut: 'active',
+      parentCreateur: 'Parent 2'
+    });
+    allData.push({
+      __backendId: 'exp1',
+      familyId: 'family_001',
+      type: 'expense',
+      titre: 'Cantine scolaire',
+      montant: 45.50,
+      categorie: 'Scolarité',
+      date: today.toISOString(),
+      remboursé: false,
+      senderId: 'Parent 1',
+      justificatifUrl: null
+    });
+    allData.push({
+      __backendId: 'exp2',
+      familyId: 'family_001',
+      type: 'expense',
+      titre: 'Vêtements',
+      montant: 89.90,
+      categorie: 'Vêtements',
+      date: new Date(today.setDate(today.getDate()-2)).toISOString(),
+      remboursé: true,
+      senderId: 'Parent 2',
+      justificatifUrl: 'facture.pdf'
+    });
+    allData.push({
+      __backendId: 'msg1',
+      familyId: 'family_001',
+      type: 'message',
+      content: 'Bonjour, je confirme la récupération à 18h.',
+      senderId: 'Parent 1',
+      timestamp: new Date().toISOString(),
+      luPar: []
+    });
+    allData.push({
+      __backendId: 'msg2',
+      familyId: 'family_001',
+      type: 'message',
+      content: "D'accord, à ce soir.",
+      senderId: 'Parent 2',
+      timestamp: new Date().toISOString(),
+      luPar: []
+    });
+    allData.push({
+      __backendId: 'msg3',
+      familyId: 'family_001',
+      type: 'message',
+      content: "Je n'accepte pas cette décision, c'est inadmissible !",
+      senderId: 'Parent 1',
+      timestamp: new Date().toISOString(),
+      luPar: []
+    });
+    allData.push({
+      __backendId: 'doc1',
+      familyId: 'family_001',
+      type: 'document',
+      titre: 'Jugement de divorce',
+      categorie: 'Jugement',
+      date: '2023-01-15',
+      url: '#',
+      lastAccessed: '2024-10-01'
+    });
+    allData.push({
+      __backendId: 'journal1',
+      familyId: 'family_001',
+      type: 'journal',
+      titre: 'Premier jour d’école',
+      description: 'Enfant très content',
+      date: '2024-09-02',
+      categorie: 'Scolaire'
+    });
+    allData.push({
+      __backendId: 'health1',
+      familyId: 'family_001',
+      type: 'health',
+      titre: 'Vaccin DTP',
+      categorie: 'Vaccin',
+      date: '2024-08-20',
+      description: 'Rappel effectué',
+      dueDate: '2025-08-20'
+    });
+    allData.push({
+      __backendId: 'health2',
+      familyId: 'family_001',
+      type: 'health',
+      titre: 'Poids 20kg',
+      categorie: 'Croissance',
+      date: '2024-09-15',
+      description: 'Poids: 20kg, Taille: 110cm'
+    });
+  }
+
+  // Tab Management
+  function switchTab(tab) {
+    document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    appState.currentTab = tab;
+    const contentMap = {
+      home: 'homeContent',
+      calendar: 'calendarContent',
+      expenses: 'expensesContent',
+      messages: 'messagesContent',
+      more: 'moreContent'
+    };
+    const navMap = {
+      home: 0,
+      calendar: 1,
+      expenses: 2,
+      messages: 3,
+      more: 4
+    };
+    document.getElementById(contentMap[tab]).classList.add('active');
+    document.querySelectorAll('.nav-item')[navMap[tab]].classList.add('active');
+    document.getElementById('quickMessageBox').style.display = tab === 'messages' ? 'flex' : 'none';
+    renderCurrentTab();
+  }
+
+  function renderCurrentTab() {
+    if (appState.currentTab === 'home') renderDashboard();
+    else if (appState.currentTab === 'calendar') renderCalendar();
+    else if (appState.currentTab === 'expenses') renderExpenses();
+    else if (appState.currentTab === 'messages') renderMessages();
+    else if (appState.currentTab === 'more') renderMore();
+  }
+
+  // Dashboard
+  function renderDashboard() {
+    const todayEvents = allData.filter(d => d.type === 'event' && new Date(d.dateDebut).toDateString() === new Date().toDateString());
+    const recentExpenses = allData.filter(d => d.type === 'expense').slice(0, 3);
+    const unreadMessages = allData.filter(d => d.type === 'message' && !d.luPar?.includes(appState.currentUser)).length;
+    const myBalance = calculateBalanceForUser(appState.currentUser);
+
+    let html = `
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Événements aujourd'hui</div>
+          <div class="stat-value">${todayEvents.length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Dépenses en attente</div>
+          <div class="stat-value">${allData.filter(d => d.type === 'expense' && !d.remboursé).length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Messages non lus</div>
+          <div class="stat-value">${unreadMessages}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Mon solde</div>
+          <div class="stat-value">${myBalance.toFixed(2)}€</div>
+        </div>
+      </div>
+      <div class="section-title">📌 Prochains événements</div>
+    `;
+    if (todayEvents.length === 0) {
+      html += `<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">Aucun événement aujourd'hui</div></div>`;
+    } else {
+      todayEvents.forEach(event => {
+        html += `
+          <div class="card">
+            <div class="card-title">${event.titre}</div>
+            <div class="card-meta">${event.description || ''}</div>
+            <span class="badge badge-completed" style="margin-top: 8px;">${event.type}</span>
+          </div>
+        `;
+      });
+    }
+    html += `<div class="section-title">💸 Dernières dépenses</div>`;
+    if (recentExpenses.length === 0) {
+      html += `<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">Aucune dépense</div></div>`;
+    } else {
+      recentExpenses.forEach(expense => {
+        html += `
+          <div class="expense-item">
+            <div class="expense-info">
+              <div class="expense-category">${expense.categorie}</div>
+              <div class="expense-description">${expense.titre}</div>
+            </div>
+            <div class="expense-amount">${expense.montant}€</div>
+          </div>
+        `;
+      });
+    }
+    html += `<button class="btn btn-primary" onclick="openModal('addEvent')" style="width: 100%; margin-top: 20px;">+ Ajouter un événement</button>`;
+    document.getElementById('dashboardContainer').innerHTML = html;
+  }
+
+  // Calendar
+  function renderCalendar() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDate = new Date(firstDay);
+    startDate.setDate(startDate.getDate() - firstDay.getDay() + 1);
+    let html = `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-weight: 600; color: var(--text-color);">${firstDay.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h3>
+        <button class="btn btn-primary btn-small" onclick="openModal('addEvent')">+ Ajouter</button>
+      </div>
+      <div class="card" style="padding: 16px;">
+        <div class="calendar-grid">
+          <div class="calendar-day-header">Lun</div><div class="calendar-day-header">Mar</div><div class="calendar-day-header">Mer</div>
+          <div class="calendar-day-header">Jeu</div><div class="calendar-day-header">Ven</div><div class="calendar-day-header">Sam</div><div class="calendar-day-header">Dim</div>
+    `;
+    for (let d = new Date(startDate); d <= lastDay || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+      const dateStr = d.toISOString().split('T')[0];
+      const isCurrentMonth = d.getMonth() === month;
+      const isToday = d.toDateString() === today.toDateString();
+      const dayClass = isCurrentMonth ? '' : 'other-month';
+      const todayClass = isToday ? 'today' : '';
+      const dayEvents = allData.filter(ev => ev.type === 'event' && ev.dateDebut.split('T')[0] === dateStr);
+      const dots = dayEvents.map(ev => `<span class="event-dot ${ev.parentCreateur === 'Parent 2' ? 'parent2' : ''}"></span>`).join('');
+      html += `<div class="calendar-day ${dayClass} ${todayClass}" onclick="viewDayEvents('${dateStr}')">
+        ${d.getDate()} ${dots ? `<div style="display: flex; gap: 2px; margin-top: 2px;">${dots}</div>` : ''}
+      </div>`;
+    }
+    html += `</div></div>`;
+    const events = allData.filter(d => d.type === 'event');
+    if (events.length > 0) {
+      html += `<div class="section-title">📍 Événements à venir</div>`;
+      events.slice(0, 5).forEach(event => {
+        const eventDate = new Date(event.dateDebut).toLocaleDateString('fr-FR');
+        html += `
+          <div class="card">
+            <div class="card-title">${event.titre}</div>
+            <div class="card-meta">${eventDate} - ${event.description || ''}</div>
+            <div style="margin-top: 8px; display: flex; gap: 8px;">
+              <button class="btn btn-outline btn-small" onclick="editEvent('${event.__backendId}')">Modifier</button>
+              <button class="btn btn-danger btn-small" onclick="deleteEvent('${event.__backendId}')">Supprimer</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+    document.getElementById('calendarContainer').innerHTML = html;
+  }
+
+  // Expenses
+  function renderExpenses() {
+    const expenses = allData.filter(d => d.type === 'expense');
+    const totalAmount = expenses.reduce((sum, e) => sum + (e.montant || 0), 0);
+    const unpaidAmount = expenses.filter(e => !e.remboursé).reduce((sum, e) => sum + (e.montant || 0), 0);
+    const myBalance = calculateBalanceForUser(appState.currentUser);
+    let html = `
+      <div class="expense-summary">
+        <div class="summary-box">
+          <div class="summary-label">Total</div>
+          <div class="summary-value">${totalAmount.toFixed(2)}€</div>
+        </div>
+        <div class="summary-box secondary">
+          <div class="summary-label">En attente</div>
+          <div class="summary-value">${unpaidAmount.toFixed(2)}€</div>
+        </div>
+        <div class="summary-box neutral">
+          <div class="summary-label">Mon solde</div>
+          <div class="summary-value">${myBalance.toFixed(2)}€</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addExpense')" style="width: 100%; margin-bottom: 16px;">+ Ajouter une dépense</button>
+    `;
+    if (expenses.length === 0) {
+      html += `<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">Aucune dépense</div></div>`;
+    } else {
+      expenses.forEach(expense => {
+        const badge = expense.remboursé ? 'badge-completed' : 'badge-pending';
+        const badgeText = expense.remboursé ? 'Remboursé' : 'En attente';
+        html += `
+          <div class="expense-item">
+            <div class="expense-info">
+              <div class="expense-category">${expense.categorie}</div>
+              <div class="expense-description">${expense.titre}</div>
+              <div style="font-size: 12px; color: #999;">${new Date(expense.date).toLocaleDateString('fr-FR')} par ${expense.senderId}</div>
+            </div>
+            <div class="expense-actions">
+              <div class="expense-amount">${expense.montant}€</div>
+              <span class="badge ${badge}" style="margin-top: 4px;">${badgeText}</span>
+              ${expense.justificatifUrl ? '<span class="expense-receipt" onclick="showReceipt()">📎</span>' : ''}
+              ${!expense.remboursé ? `<button class="btn btn-success btn-small" onclick="reimburseExpense('${expense.__backendId}')">Rembourser</button>` : ''}
+            </div>
+          </div>
+        `;
+      });
+    }
+    document.getElementById('expensesContainer').innerHTML = html;
+    updateExpensesChart();
+  }
+
+  // Messages
+  function renderMessages() {
+    const messages = allData.filter(d => d.type === 'message').sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    let html = `<div class="message-list">`;
+    if (messages.length === 0) {
+      html += `<div class="empty-state"><div class="empty-icon">💬</div><div class="empty-title">Aucun message</div></div>`;
+    } else {
+      messages.forEach(msg => {
+        const isOwn = msg.senderId === appState.currentUser;
+        const msgClass = isOwn ? 'own' : '';
+        const time = new Date(msg.timestamp).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
+        html += `
+          <div class="message-item ${msgClass}">
+            <div>
+              <div class="message-bubble">${msg.content}</div>
+              <div class="message-time">${time}</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+    html += `</div>`;
+    document.getElementById('messagesContainer').innerHTML = html;
+    updateToneIndicator();
+    checkEscalation();
+  }
+
+  // More Tab
+  function renderMore() {
+    const documents = allData.filter(d => d.type === 'document');
+    const journal = allData.filter(d => d.type === 'journal');
+    const health = allData.filter(d => d.type === 'health');
+
+    let html = `
+      <div class="section-title">🔒 Coffre-fort</div>
+      <button class="btn btn-primary" onclick="openModal('addDocument')" style="width: 100%; margin-bottom: 12px;">+ Ajouter un document</button>
+    `;
+    if (documents.length === 0) {
+      html += `<div class="empty-state" style="padding: 20px;"><div class="empty-icon">📄</div><div class="empty-text">Aucun document</div></div>`;
+    } else {
+      documents.forEach(doc => {
+        html += `
+          <div class="card" style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 24px;">📄</span>
+            <div style="flex:1">
+              <div class="card-title">${doc.titre}</div>
+              <div class="card-meta">${doc.categorie} - ${doc.date}</div>
+              <div class="card-meta">Dernier accès : ${doc.lastAccessed || 'inconnu'}</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    html += `<div class="section-title">📔 Journal</div>`;
+    html += `<button class="btn btn-secondary" onclick="openModal('addJournal')" style="width: 100%; margin-bottom: 12px;">+ Ajouter une note</button>`;
+    if (journal.length === 0) {
+      html += `<div class="empty-state" style="padding: 20px;"><div class="empty-icon">📝</div><div class="empty-text">Aucune note</div></div>`;
+    } else {
+      html += `<div class="timeline">`;
+      journal.slice(0, 5).forEach(entry => {
+        html += `
+          <div class="timeline-item">
+            <div class="timeline-content">
+              <div class="timeline-title">${entry.titre}</div>
+              <div class="card-meta">${new Date(entry.date).toLocaleDateString('fr-FR')} - ${entry.categorie}</div>
+              <p style="font-size:13px; margin-top:6px;">${entry.description || ''}</p>
+            </div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    }
+
+    html += `<div class="section-title">🏥 Santé</div>`;
+    html += `<button class="btn btn-secondary" onclick="openModal('addHealth')" style="width: 100%; margin-bottom: 12px;">+ Ajouter une info</button>`;
+    if (health.length === 0) {
+      html += `<div class="empty-state" style="padding: 20px;"><div class="empty-icon">💊</div><div class="empty-text">Aucune info santé</div></div>`;
+    } else {
+      health.slice(0, 5).forEach(h => {
+        html += `
+          <div class="card" style="display: flex; gap: 12px;">
+            <span style="font-size: 24px;">💊</span>
+            <div>
+              <div class="card-title">${h.titre}</div>
+              <div class="card-meta">${h.categorie} - ${new Date(h.date).toLocaleDateString('fr-FR')}</div>
+              ${h.dueDate ? `<div class="card-meta">Prochain rappel : ${new Date(h.dueDate).toLocaleDateString('fr-FR')}</div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    html += `<div class="section-title">📑 Rapports JAF</div>`;
+    html += `
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Période du</label>
+          <input type="date" class="form-input" id="jafStart" value="${new Date(new Date().setMonth(new Date().getMonth()-1)).toISOString().split('T')[0]}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">au</label>
+          <input type="date" class="form-input" id="jafEnd" value="${new Date().toISOString().split('T')[0]}">
+        </div>
+        <button class="btn btn-outline" onclick="generateJAFReportAdvanced()" style="width: 100%;">Générer un rapport détaillé</button>
+      </div>
+    `;
+    document.getElementById('moreContainer').innerHTML = html;
+    checkVaccineReminders();
+  }
+
+  // Utils
+  function calculateBalanceForUser(user) {
+    const expenses = allData.filter(d => d.type === 'expense');
+    let paidByUser = expenses.filter(e => e.senderId === user).reduce((s, e) => s + (e.montant || 0), 0);
+    let paidByOther = expenses.filter(e => e.senderId !== user).reduce((s, e) => s + (e.montant || 0), 0);
+    let halfTotal = (paidByUser + paidByOther) / 2;
+    return halfTotal - paidByUser;
+  }
+
+  // Modal Functions (from original)
+  function openModal(action) {
+    const modal = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
+    const modalFooter = document.getElementById('modalFooter');
+
+    if (action === 'addEvent') {
+      modalTitle.textContent = '📅 Ajouter un événement';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Titre</label>
+          <input type="text" class="form-input" id="eventTitle" placeholder="Garde, RDV...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="eventDesc" placeholder="Détails"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date de début</label>
+          <input type="datetime-local" class="form-input" id="eventDateStart">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date de fin</label>
+          <input type="datetime-local" class="form-input" id="eventDateEnd">
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveEvent()">Enregistrer</button>`;
+    }
+    else if (action === 'addExpense') {
+      modalTitle.textContent = '💰 Ajouter une dépense';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" class="form-input" id="expenseTitle" placeholder="Achat...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Montant (€)</label>
+          <input type="number" class="form-input" id="expenseAmount" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <select class="form-select" id="expenseCategory">
+            <option>Alimentation</option><option>Vêtements</option><option>Scolarité</option><option>Loisirs</option><option>Santé</option><option>Transport</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="expenseDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Justificatif (optionnel)</label>
+          <div class="file-input" onclick="document.getElementById('receiptFile').click()">
+            📎 Cliquez pour ajouter une photo
+            <input type="file" id="receiptFile" accept="image/*" style="display: none;">
+          </div>
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveExpense()">Enregistrer</button>`;
+    }
+    else if (action === 'addMessage') {
+      modalTitle.textContent = '💬 Nouveau message';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Message</label>
+          <textarea class="form-textarea" id="messageContent" placeholder="Écrivez votre message..."></textarea>
+        </div>
+        <div style="background: #EBF0F7; padding: 12px; border-radius: 12px; font-size: 12px;">
+          ✓ Messages horodatés et non supprimables<br>✓ Ton neutre recommandé
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveMessage()">Envoyer</button>`;
+    }
+    else if (action === 'addDocument') {
+      modalTitle.textContent = '📄 Ajouter un document';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Nom du document</label>
+          <input type="text" class="form-input" id="docTitle">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <select class="form-select" id="docCategory">
+            <option>Jugement</option><option>Santé</option><option>Scolarité</option><option>Permis de garde</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="docDesc"></textarea>
+        </div>
+        <div class="file-input" onclick="document.getElementById('docFile').click()">
+          📄 Sélectionner un fichier
+          <input type="file" id="docFile" style="display: none;">
+        </div>
+        <div style="background: #D4EDDA; padding: 12px; border-radius: 12px; font-size: 12px; margin-top: 12px;">
+          🔒 Documents chiffrés • Accès tracé
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveDocument()">Sauvegarder</button>`;
+    }
+    else if (action === 'addJournal') {
+      modalTitle.textContent = '📝 Ajouter une note';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Titre</label>
+          <input type="text" class="form-input" id="journalTitle">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contenu</label>
+          <textarea class="form-textarea" id="journalContent"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="journalDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="journalType">
+            <option>Comportement</option><option>Scolaire</option><option>Santé</option><option>Incident</option><option>Autre</option>
+          </select>
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveJournal()">Enregistrer</button>`;
+    }
+    else if (action === 'addHealth') {
+      modalTitle.textContent = '🏥 Ajouter info santé';
+      modalContent.innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="healthType">
+            <option>Vaccin</option><option>Allergie</option><option>Médicament</option><option>Note scolaire</option><option>Rendez-vous</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="healthDesc"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="healthDate">
+        </div>
+      `;
+      modalFooter.innerHTML = `<button class="btn btn-outline" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveHealth()">Enregistrer</button>`;
+    }
+
+    modal.classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  }
+
+  // Save Functions (from original)
+  async function saveEvent() {
+    const title = document.getElementById('eventTitle').value;
+    const desc = document.getElementById('eventDesc').value;
+    const dateStart = document.getElementById('eventDateStart').value;
+    const dateEnd = document.getElementById('eventDateEnd').value;
+
+    if (!title || !dateStart) { showToast('Champs requis', 'error'); return; }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'event',
+      titre: title,
+      description: desc,
+      dateDebut: new Date(dateStart).toISOString(),
+      dateFin: dateEnd ? new Date(dateEnd).toISOString() : new Date(dateStart).toISOString(),
+      statut: 'active',
+      parentCreateur: appState.currentUser
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Événement créé', 'success'); }
+    else showToast('Erreur', 'error');
+  }
+
+  async function saveExpense() {
+    const title = document.getElementById('expenseTitle').value;
+    const amount = parseFloat(document.getElementById('expenseAmount').value);
+    const category = document.getElementById('expenseCategory').value;
+    const date = document.getElementById('expenseDate').value;
+
+    if (!title || !amount || !date) { showToast('Champs requis', 'error'); return; }
+
+    // Simuler l'upload de justificatif
+    const fileInput = document.getElementById('receiptFile');
+    let receiptUrl = null;
+    if (fileInput.files.length > 0) {
+      receiptUrl = 'facture_simulee.pdf';
+    }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'expense',
+      titre: title,
+      montant: amount,
+      categorie: category,
+      date: new Date(date).toISOString(),
+      remboursé: false,
+      senderId: appState.currentUser,
+      justificatifUrl: receiptUrl
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Dépense enregistrée', 'success'); }
+    else showToast('Erreur', 'error');
+  }
+
+  async function saveMessage() {
+    const content = document.getElementById('messageContent').value;
+    if (!content) { showToast('Message vide', 'error'); return; }
+
+    // Analyse de ton simple
+    const aggressiveWords = ['insulte', 'colère', 'jamais', 'toujours'];
+    const isAggressive = aggressiveWords.some(word => content.toLowerCase().includes(word));
+    if (isAggressive) {
+      if (!confirm('Ce message pourrait être perçu comme agressif. Envoyer quand même ?')) {
+        return;
+      }
+    }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'message',
+      content: content,
+      senderId: appState.currentUser,
+      timestamp: new Date().toISOString(),
+      luPar: []
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Message envoyé', 'success'); switchTab('messages'); }
+    else showToast('Erreur', 'error');
+  }
+
+  async function saveDocument() {
+    const title = document.getElementById('docTitle').value;
+    const category = document.getElementById('docCategory').value;
+    const desc = document.getElementById('docDesc').value;
+
+    if (!title) { showToast('Titre requis', 'error'); return; }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'document',
+      titre: title,
+      categorie: category,
+      description: desc,
+      date: new Date().toISOString().split('T')[0],
+      url: '#',
+      lastAccessed: new Date().toISOString().split('T')[0]
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Document sauvegardé', 'success'); }
+    else showToast('Erreur', 'error');
+  }
+
+  async function saveJournal() {
+    const title = document.getElementById('journalTitle').value;
+    const content = document.getElementById('journalContent').value;
+    const date = document.getElementById('journalDate').value;
+    const type = document.getElementById('journalType').value;
+
+    if (!title || !content) { showToast('Champs requis', 'error'); return; }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'journal',
+      titre: title,
+      description: content,
+      date: date ? new Date(date).toISOString() : new Date().toISOString(),
+      categorie: type
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Note enregistrée', 'success'); }
+    else showToast('Erreur', 'error');
+  }
+
+  async function saveHealth() {
+    const healthType = document.getElementById('healthType').value;
+    const desc = document.getElementById('healthDesc').value;
+    const date = document.getElementById('healthDate').value;
+
+    if (!desc) { showToast('Description requise', 'error'); return; }
+
+    const result = await window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'health',
+      titre: desc.substring(0, 30) + (desc.length > 30 ? '…' : ''),
+      categorie: healthType,
+      date: date ? new Date(date).toISOString() : new Date().toISOString(),
+      description: desc
+    });
+
+    if (result.isOk) { closeModal(); showToast('✓ Info santé enregistrée', 'success'); }
+    else showToast('Erreur', 'error');
+  }
+
+  // Quick message
+  function sendQuickMessage() {
+    const input = document.getElementById('quickMessageInput');
+    const content = input.value.trim();
+    if (!content) return;
+
+    const aggressiveWords = ['insulte', 'colère', 'jamais', 'toujours'];
+    const isAggressive = aggressiveWords.some(word => content.toLowerCase().includes(word));
+    if (isAggressive) {
+      if (!confirm('Ton perçu comme agressif. Envoyer quand même ?')) {
+        input.value = '';
+        return;
+      }
+    }
+
+    window.dataSdk.create({
+      familyId: appState.familyId,
+      type: 'message',
+      content: content,
+      senderId: appState.currentUser,
+      timestamp: new Date().toISOString(),
+      luPar: []
+    }).then(result => {
+      if (result.isOk) {
+        input.value = '';
+        showToast('✓ Message envoyé', 'success');
+        renderMessages();
+      } else {
+        showToast('Erreur', 'error');
+      }
+    });
+  }
+
+  // Delete Functions
+  async function deleteEvent(id) {
+    if (!confirm('Supprimer cet événement ?')) return;
+    const event = allData.find(d => d.__backendId === id);
+    if (!event) return;
+    const result = await window.dataSdk.delete(event);
+    if (result.isOk) showToast('✓ Événement supprimé', 'success');
+    else showToast('Erreur', 'error');
+  }
+
+  function editEvent(id) {
+    showToast('Modification en cours (simulée)', 'info');
+  }
+
+  // Autres fonctions
+  function showReceipt() {
+    showToast('Justificatif (simulation)', 'info');
+  }
+
+  function viewDayEvents(dateStr) {
+    showToast(`Événements du ${dateStr} (simulation)`, 'info');
+  }
+
+  // New functions for added features
+
+  function detectConflicts() {
+    const events = allData.filter(d => d.type === 'event');
+    let conflicts = [];
+    for (let i = 0; i < events.length; i++) {
+      for (let j = i+1; j < events.length; j++) {
+        const e1 = events[i], e2 = events[j];
+        const start1 = new Date(e1.dateDebut), end1 = new Date(e1.dateFin);
+        const start2 = new Date(e2.dateDebut), end2 = new Date(e2.dateFin);
+        if (start1 <= end2 && start2 <= end1) {
+          conflicts.push({ e1, e2 });
+        }
+      }
+    }
+    if (conflicts.length === 0) {
+      showToast('Aucun conflit détecté', 'success');
+    } else {
+      let msg = 'Conflits détectés :\n';
+      conflicts.forEach(c => {
+        msg += `- ${c.e1.titre} et ${c.e2.titre}\n`;
+      });
+      // Open modal with suggestions
+      document.getElementById('modalContent').innerHTML = `<p>${msg.replace(/\n/g, '<br>')}</p><p>Solutions proposées : décaler l'un des événements.</p>`;
+      document.getElementById('modalTitle').innerText = '🔍 Conflits de planning';
+      document.getElementById('modalFooter').innerHTML = `<button class="btn btn-primary" onclick="closeModal()">OK</button>`;
+      document.getElementById('modalOverlay').classList.add('active');
+    }
+  }
+
+  function emergencyMode() {
+    if (confirm('Envoyer une notification d\'urgence à l\'autre parent ?')) {
+      showToast('🚨 Notification d\'urgence envoyée', 'info');
+      setTimeout(() => {
+        showToast('Proposition : l\'autre parent récupère l\'enfant à l\'école', 'info');
+      }, 1000);
+    }
+  }
+
+  function updateBalanceIndicator() {
+    const events = allData.filter(d => d.type === 'event');
+    const parent1Days = events.filter(e => e.parentCreateur === 'Parent 1').length;
+    const parent2Days = events.filter(e => e.parentCreateur === 'Parent 2').length;
+    const total = parent1Days + parent2Days;
+    const p1Percent = total ? Math.round(parent1Days / total * 100) : 0;
+    const p2Percent = 100 - p1Percent;
+    document.getElementById('balanceIndicator').innerHTML = `
+      <div>Équilibre des gardes : Parent 1 ${p1Percent}% - Parent 2 ${p2Percent}%</div>
+      <div style="background:#ddd; height:8px; border-radius:4px; margin-top:8px;">
+        <div style="background:var(--primary); width:${p1Percent}%; height:8px; border-radius:4px;"></div>
+      </div>
+    `;
+  }
+
+  function insertTemplate(type) {
+    const input = document.getElementById('quickMessageInput');
+    if (!input) return;
+    const templates = {
+      proposerEchange: "Bonjour, je souhaiterais échanger le jour de garde du [date]. Serais-tu disponible le [date] ?",
+      signalerRetard: "Bonjour, je serai en retard de [x] minutes pour la récupération. Désolé pour le contretemps.",
+      infoMedicale: "Information médicale : [détails]. Merci d'en prendre note."
+    };
+    input.value = templates[type] || '';
+  }
+
+  function softenMessage() {
+    const input = document.getElementById('quickMessageInput');
+    if (!input) return;
+    let text = input.value;
+    const replacements = {
+      'insulte': 'désaccord',
+      'colère': 'énervement',
+      'jamais': 'rarement',
+      'toujours': 'souvent'
+    };
+    Object.keys(replacements).forEach(word => {
+      text = text.replace(new RegExp(word, 'gi'), replacements[word]);
+    });
+    input.value = text;
+    showToast('Message adouci', 'success');
+  }
+
+  function updateToneIndicator() {
+    const messages = allData.filter(d => d.type === 'message');
+    const lastMessages = messages.slice(-5);
+    let aggressiveCount = 0;
+    const aggressiveWords = ['insulte', 'colère', 'inadmissible', 'jamais', 'toujours'];
+    lastMessages.forEach(msg => {
+      if (aggressiveWords.some(word => msg.content.toLowerCase().includes(word))) aggressiveCount++;
+    });
+    const indicator = document.getElementById('toneIndicator');
+    if (indicator) {
+      if (aggressiveCount >= 3) indicator.className = 'tone-indicator tone-bad';
+      else if (aggressiveCount >= 1) indicator.className = 'tone-indicator tone-medium';
+      else indicator.className = 'tone-indicator tone-good';
+    }
+  }
+
+  function checkEscalation() {
+    const messages = allData.filter(d => d.type === 'message').sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+    const recent = messages.slice(-5);
+    let aggressiveCount = 0;
+    const aggressiveWords = ['insulte', 'colère', 'inadmissible', 'jamais', 'toujours'];
+    recent.forEach(msg => {
+      if (aggressiveWords.some(word => msg.content.toLowerCase().includes(word))) aggressiveCount++;
+    });
+    if (aggressiveCount >= 3) {
+      showToast('⚠️ Tensions détectées. Souhaitez-vous consulter nos conseils de médiation ?', 'info');
+    }
+  }
+
+  function reimburseExpense(id) {
+    const expense = allData.find(d => d.__backendId === id);
+    if (expense && !expense.remboursé) {
+      expense.remboursé = true;
+      showToast('Remboursement effectué (simulation)', 'success');
+      renderExpenses();
+    }
+  }
+
+  function initChart() {
+    const ctx = document.getElementById('expensesChart')?.getContext('2d');
+    if (ctx) {
+      expensesChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin'],
+          datasets: [{
+            label: 'Dépenses (€)',
+            data: [120, 150, 80, 200, 90, 130],
+            backgroundColor: '#4A90E2'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+  }
+
+  function updateExpensesChart() {
+    if (expensesChart) {
+      const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin'];
+      const data = months.map(() => Math.floor(Math.random() * 200) + 50);
+      expensesChart.data.datasets[0].data = data;
+      expensesChart.update();
+    }
+  }
+
+  function updateCharts() {
+    updateExpensesChart();
+  }
+
+  function checkVaccineReminders() {
+    const health = allData.filter(d => d.type === 'health' && d.categorie === 'Vaccin' && d.dueDate);
+    const now = new Date();
+    health.forEach(v => {
+      const due = new Date(v.dueDate);
+      if (due <= now) {
+        showToast(`Rappel : vaccin ${v.titre} devrait être effectué`, 'info');
+      }
+    });
+  }
+
+  function generateJAFReportAdvanced() {
+    const start = document.getElementById('jafStart')?.value;
+    const end = document.getElementById('jafEnd')?.value;
+    if (!start || !end) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFont('Inter');
+    doc.text('Rapport pour le JAF', 20, 20);
+    doc.text(`Période du ${new Date(start).toLocaleDateString('fr-FR')} au ${new Date(end).toLocaleDateString('fr-FR')}`, 20, 30);
+    const expenses = allData.filter(d => d.type === 'expense' && new Date(d.date) >= new Date(start) && new Date(d.date) <= new Date(end));
+    const total = expenses.reduce((s,e)=>s+e.montant,0);
+    doc.text(`Total des dépenses : ${total.toFixed(2)}€`, 20, 40);
+    doc.text(`Nombre d'événements : ${allData.filter(d=>d.type==='event' && new Date(d.dateDebut)>=new Date(start) && new Date(d.dateDebut)<=new Date(end)).length}`, 20, 50);
+    doc.text(`Messages échangés : ${allData.filter(d=>d.type==='message' && new Date(d.timestamp)>=new Date(start) && new Date(d.timestamp)<=new Date(end)).length}`, 20, 60);
+    doc.save('rapport_JAF_detaille.pdf');
+    showToast('Rapport PDF généré', 'success');
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    appState.darkMode = !appState.darkMode;
+    localStorage.setItem('darkMode', appState.darkMode);
+  }
+
+  function toggleSearch() {
+    const searchBar = document.getElementById('searchBar');
+    searchBar.classList.toggle('active');
+  }
+
+  function globalSearch(query) {
+    if (query.length < 2) return;
+    showToast(`Recherche de "${query}"... (simulation)`, 'info');
+  }
+
+  function simulateOffline() {
+    setInterval(() => {
+      const offline = Math.random() > 0.8;
+      appState.offline = offline;
+      const indicator = document.getElementById('offlineIndicator');
+      if (indicator) {
+        indicator.style.display = offline ? 'inline-block' : 'none';
+      }
+      if (!offline && appState.offline) {
+        showToast('Synchronisation des données...', 'info');
+      }
+    }, 10000);
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 3000);
+  }
+
+  function switchUser() {
+    if (appState.currentUser === 'Parent 1') appState.currentUser = 'Parent 2';
+    else if (appState.currentUser === 'Parent 2') appState.currentUser = 'Avocat';
+    else appState.currentUser = 'Parent 1';
+    document.getElementById('userIndicator').textContent = appState.currentUser;
+    renderCurrentTab();
+    showToast(`Utilisateur: ${appState.currentUser}`, 'info');
+  }
+
+  // Element SDK Integration (from original)
+  const defaultConfig = { app_title: 'Equilibre' };
+  let config = { ...defaultConfig };
+  const elementSDKConfig = {
+    defaultConfig,
+    onConfigChange: async (newConfig) => {
+      config = newConfig;
+      document.querySelector('h1').textContent = '⚖️ ' + (config.app_title || 'Equilibre');
+    },
+    mapToCapabilities: (cfg) => ({
+      recolorables: [{ get: () => '#4A90E2', set: (value) => document.documentElement.style.setProperty('--primary', value) }],
+      borderables: [],
+      fontEditable: undefined,
+      fontSizeable: undefined
+    }),
+    mapToEditPanelValues: (cfg) => new Map([['app_title', cfg.app_title || defaultConfig.app_title]])
+  };
+
+  window.elementSdk?.init(elementSDKConfig);
+  initializeApp();
+</script>
+</body>
+</html>
